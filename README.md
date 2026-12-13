@@ -52,6 +52,12 @@ classifier.8  Linear(128 → 2)
 - `big_probability < threshold` → SMALL model (`openai/gpt-oss-20b`)
 - Default threshold: `0.5` (natural decision boundary for softmax output)
 
+### Screenshots
+
+![LYNX Chat UI - Routing Decision](assets/screenshot-1.png)
+
+![LYNX Chat UI - Model Response](assets/screenshot-2.png)
+
 ---
 
 ## Classifier investigation and pooling fix
@@ -266,11 +272,3 @@ These results are from a small hand-labeled evaluation set. They should be treat
 6. **Single-process model loading.** The LYNX model is loaded once at API startup. Multi-worker deployments will load one copy per worker.
 
 7. **No production benchmark results.** A full benchmark with real Groq API calls has not been run. The benchmark framework is implemented and ready, but requires a Groq API key and a labeled dataset.
-
----
-
-## Screenshots
-
-![LYNX Chat UI - Routing Decision](assets/screenshot-1.png)
-
-![LYNX Chat UI - Model Response](assets/screenshot-2.png)
