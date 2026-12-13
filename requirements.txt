@@ -1,0 +1,8 @@
+torch
+transformers
+sentencepiece
+safetensors
+groq
+fastapi
+uvicorn[standard]
+python-multipart

@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LYNX — Intelligent LLM Router</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f0f0f;
+    --surface: #161616;
+    --border: #2a2a2a;
+    --text: #e8e8e8;
+    --muted: #888;
+    --small-color: #4a9eff;
+    --big-color: #ff6b35;
+    --accent: #c8ff00;
+    --error: #ff4444;
+    --success: #44cc88;
+    --font: 'Inter', system-ui, -apple-system, sans-serif;
+    --mono: 'JetBrains Mono', 'Fira Code', monospace;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .logo {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+  }
+
+  .logo-sub {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--muted);
+    margin-left: auto;
+  }
+  .status-dot.ok { background: var(--success); }
+  .status-dot.err { background: var(--error); }
+
+  .status-label { font-size: 12px; color: var(--muted); }
+
+  main {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 32px 24px;
+    display: grid;
+    gap: 24px;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tab {
+    padding: 10px 20px;
+    font-size: 13px;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    background: none;
+    border-top: none;
+    border-left: none;
+    border-right: none;
+    font-family: var(--font);
+    letter-spacing: 0.02em;
+  }
+  .tab.active {
+    color: var(--text);
+    border-bottom-color: var(--accent);
+  }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 20px;
+  }
+
+  label {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 8px;
+  }
+
+  textarea, input[type="text"] {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 14px;
+    padding: 12px;
+    resize: vertical;
+    outline: none;
+  }
+  textarea:focus, input[type="text"]:focus {
+    border-color: #444;
+  }
+
+  .row { display: flex; gap: 12px; align-items: flex-end; }
+
+  .field { flex: 1; }
+
+  button {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 4px;
+    padding: 12px 24px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: var(--font);
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+  button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  button.secondary {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .routing-viz {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr auto 1fr;
+    align-items: center;
+    gap: 8px;
+    padding: 16px 0;
+  }
+
+  .viz-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 12px;
+    text-align: center;
+  }
+
+  .viz-box .label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .viz-box .value { font-size: 13px; font-weight: 600; margin-top: 4px; font-family: var(--mono); }
+
+  .viz-arrow { color: var(--muted); font-size: 18px; text-align: center; }
+
+  .model-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 3px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .model-badge.small { background: rgba(74,158,255,0.15); color: var(--small-color); border: 1px solid rgba(74,158,255,0.3); }
+  .model-badge.big   { background: rgba(255,107,53,0.15);  color: var(--big-color);   border: 1px solid rgba(255,107,53,0.3); }
+
+  .prob-bar-wrap { margin: 8px 0; }
+  .prob-bar-label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+  .prob-bar-track { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .prob-bar-fill { height: 100%; border-radius: 3px; transition: width 0.3s ease; }
+  .prob-bar-fill.small { background: var(--small-color); }
+  .prob-bar-fill.big   { background: var(--big-color); }
+
+  .answer-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 16px;
+    font-size: 14px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    word-break: break-word;
+    min-height: 80px;
+  }
+
+  .meta-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 12px;
+    margin-top: 16px;
+  }
+
+  .meta-item { }
+  .meta-item .k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .meta-item .v { font-size: 13px; font-family: var(--mono); margin-top: 2px; }
+
+  .error-msg {
+    background: rgba(255,68,68,0.1);
+    border: 1px solid rgba(255,68,68,0.3);
+    border-radius: 4px;
+    padding: 12px;
+    color: var(--error);
+    font-size: 13px;
+  }
+
+  .fallback-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 11px;
+    background: rgba(255,200,0,0.1);
+    color: #ffc800;
+    border: 1px solid rgba(255,200,0,0.3);
+  }
+
+  .spinner {
+    display: inline-block;
+    width: 14px; height: 14px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    vertical-align: middle;
+    margin-right: 6px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .section-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  .benchmark-notice {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 24px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.8;
+  }
+
+  .benchmark-notice strong { color: var(--text); }
+
+  .classify-result {
+    margin-top: 16px;
+  }
+
+  hr { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">LYNX</div>
+    <div class="logo-sub">Lightweight Neural Yield eXchange</div>
+  </div>
+  <div id="status-dot" class="status-dot"></div>
+  <span id="status-label" class="status-label">checking…</span>
+</header>
+
+<main>
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('chat')">Chat</button>
+    <button class="tab" onclick="switchTab('classify')">Classify</button>
+    <button class="tab" onclick="switchTab('benchmark')">Benchmark</button>
+  </div>
+
+  <!-- CHAT PANEL -->
+  <div id="panel-chat" class="panel active">
+    <div class="card">
+      <label>Question</label>
+      <textarea id="chat-question" rows="3" placeholder="Ask anything…"></textarea>
+      <div style="margin-top:12px; display:flex; gap:8px; align-items:center;">
+        <button id="chat-btn" onclick="submitChat()">Submit</button>
+        <span id="chat-spinner" class="hidden"><span class="spinner"></span>Routing…</span>
+      </div>
+    </div>
+
+    <div id="chat-error" class="error-msg hidden"></div>
+
+    <div id="chat-result" class="hidden">
+      <!-- Routing visualization -->
+      <div class="card">
+        <div class="section-title">Routing Decision</div>
+        <div class="routing-viz">
+          <div class="viz-box">
+            <div class="label">Question</div>
+            <div class="value" id="viz-question" style="font-size:11px; color:var(--muted);">—</div>
+          </div>
+          <div class="viz-arrow">→</div>
+          <div class="viz-box">
+            <div class="label">Classifier</div>
+            <div style="margin-top:6px;">
+              <div class="prob-bar-wrap">
+                <div class="prob-bar-label">
+                  <span style="color:var(--small-color)">SMALL</span>
+                  <span id="viz-small-pct">—</span>
+                </div>
+                <div class="prob-bar-track"><div id="viz-small-bar" class="prob-bar-fill small" style="width:0%"></div></div>
+              </div>
+              <div class="prob-bar-wrap">
+                <div class="prob-bar-label">
+                  <span style="color:var(--big-color)">BIG</span>
+                  <span id="viz-big-pct">—</span>
+                </div>
+                <div class="prob-bar-track"><div id="viz-big-bar" class="prob-bar-fill big" style="width:0%"></div></div>
+              </div>
+              <div style="font-size:11px; color:var(--muted); margin-top:4px;">threshold: <span id="viz-threshold">—</span></div>
+            </div>
+          </div>
+          <div class="viz-arrow">→</div>
+          <div class="viz-box">
+            <div class="label">Selected Model</div>
+            <div class="value" style="margin-top:6px;">
+              <span id="viz-model-badge" class="model-badge">—</span>
+            </div>
+            <div style="font-size:11px; color:var(--muted); margin-top:6px;" id="viz-reason">—</div>
+          </div>
+        </div>
+        <div id="viz-fallback" class="hidden" style="margin-top:8px; font-size:12px; color:var(--muted);">
+          <span class="fallback-badge">FALLBACK</span>
+          <span id="viz-fallback-reason" style="margin-left:8px;"></span>
+        </div>
+      </div>
+
+      <!-- Answer -->
+      <div class="card">
+        <div class="section-title">Answer</div>
+        <div id="chat-answer" class="answer-box"></div>
+      </div>
+
+      <!-- Metadata -->
+      <div class="card">
+        <div class="section-title">Metadata</div>
+        <div class="meta-grid">
+          <div class="meta-item"><div class="k">Model</div><div class="v" id="meta-model">—</div></div>
+          <div class="meta-item"><div class="k">Input tokens</div><div class="v" id="meta-input-tokens">—</div></div>
+          <div class="meta-item"><div class="k">Output tokens</div><div class="v" id="meta-output-tokens">—</div></div>
+          <div class="meta-item"><div class="k">Total tokens</div><div class="v" id="meta-total-tokens">—</div></div>
+          <div class="meta-item"><div class="k">Cost</div><div class="v" id="meta-cost">—</div></div>
+          <div class="meta-item"><div class="k">Classifier latency</div><div class="v" id="meta-clf-lat">—</div></div>
+          <div class="meta-item"><div class="k">Provider latency</div><div class="v" id="meta-prov-lat">—</div></div>
+          <div class="meta-item"><div class="k">Total latency</div><div class="v" id="meta-total-lat">—</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLASSIFY PANEL -->
+  <div id="panel-classify" class="panel">
+    <div class="card">
+      <label>Question</label>
+      <textarea id="clf-question" rows="3" placeholder="Enter a question to classify…"></textarea>
+      <div style="margin-top:12px; display:flex; gap:8px; align-items:center;">
+        <button onclick="submitClassify()">Classify</button>
+        <span id="clf-spinner" class="hidden"><span class="spinner"></span>Classifying…</span>
+      </div>
+    </div>
+
+    <div id="clf-error" class="error-msg hidden"></div>
+
+    <div id="clf-result" class="hidden card classify-result">
+      <div class="section-title">Classification Result</div>
+      <div style="display:flex; align-items:center; gap:12px; margin-bottom:16px;">
+        <span id="clf-badge" class="model-badge">—</span>
+        <span id="clf-model" style="font-size:12px; color:var(--muted);"></span>
+      </div>
+      <div class="prob-bar-wrap">
+        <div class="prob-bar-label">
+          <span style="color:var(--small-color)">SMALL</span>
+          <span id="clf-small-pct">—</span>
+        </div>
+        <div class="prob-bar-track"><div id="clf-small-bar" class="prob-bar-fill small" style="width:0%"></div></div>
+      </div>
+      <div class="prob-bar-wrap">
+        <div class="prob-bar-label">
+          <span style="color:var(--big-color)">BIG</span>
+          <span id="clf-big-pct">—</span>
+        </div>
+        <div class="prob-bar-track"><div id="clf-big-bar" class="prob-bar-fill big" style="width:0%"></div></div>
+      </div>
+      <hr>
+      <div style="font-size:12px; color:var(--muted);">
+        Threshold: <span id="clf-threshold" style="color:var(--text); font-family:var(--mono);"></span>
+        &nbsp;·&nbsp;
+        Routing reason: <span id="clf-reason" style="color:var(--text);"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- BENCHMARK PANEL -->
+  <div id="panel-benchmark" class="panel">
+    <div class="benchmark-notice">
+      <strong>Benchmark results are not yet available.</strong><br><br>
+      A full benchmark requires a Groq API key and a labeled evaluation dataset.<br>
+      The benchmark framework is implemented in <code>lynx_benchmark.py</code>.<br><br>
+      To run the benchmark:<br>
+      <code style="display:inline-block; margin-top:8px; padding:8px 16px; background:var(--bg); border:1px solid var(--border); border-radius:4px; font-family:var(--mono); font-size:12px;">
+        python run_benchmark.py
+      </code><br><br>
+      Results will be saved to <code>benchmark_results.json</code> and displayed here automatically.
+    </div>
+
+    <div id="benchmark-results" class="hidden">
+      <!-- Populated dynamically when benchmark_results.json is available -->
+    </div>
+  </div>
+</main>
+
+<script>
+const API = '';  // same origin
+
+// ── Health check ──────────────────────────────────────────────────────────────
+async function checkHealth() {
+  try {
+    const r = await fetch(API + '/health');
+    const d = await r.json();
+    const dot = document.getElementById('status-dot');
+    const lbl = document.getElementById('status-label');
+    if (d.status === 'ok') {
+      dot.className = 'status-dot ok';
+      lbl.textContent = d.provider_configured ? 'API ready' : 'API ready (no provider)';
+    } else {
+      dot.className = 'status-dot err';
+      lbl.textContent = 'API error';
+    }
+  } catch {
+    document.getElementById('status-dot').className = 'status-dot err';
+    document.getElementById('status-label').textContent = 'API unreachable';
+  }
+}
+checkHealth();
+
+// ── Tab switching ─────────────────────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    const panels = ['chat', 'classify', 'benchmark'];
+    t.classList.toggle('active', panels[i] === name);
+  });
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  if (name === 'benchmark') loadBenchmark();
+}
+
+// ── Chat ──────────────────────────────────────────────────────────────────────
+async function submitChat() {
+  const q = document.getElementById('chat-question').value.trim();
+  if (!q) return;
+
+  document.getElementById('chat-btn').disabled = true;
+  document.getElementById('chat-spinner').classList.remove('hidden');
+  document.getElementById('chat-error').classList.add('hidden');
+  document.getElementById('chat-result').classList.add('hidden');
+
+  try {
+    const r = await fetch(API + '/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question: q }),
+    });
+    const d = await r.json();
+
+    if (!r.ok) {
+      showChatError(d.detail || 'Request failed');
+      return;
+    }
+
+    renderChatResult(q, d);
+  } catch (e) {
+    showChatError('Network error: ' + e.message);
+  } finally {
+    document.getElementById('chat-btn').disabled = false;
+    document.getElementById('chat-spinner').classList.add('hidden');
+  }
+}
+
+function showChatError(msg) {
+  const el = document.getElementById('chat-error');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+}
+
+function renderChatResult(q, d) {
+  // Routing viz
+  document.getElementById('viz-question').textContent = q.length > 40 ? q.slice(0, 40) + '…' : q;
+  const sp = (d.small_probability * 100).toFixed(1);
+  const bp = (d.big_probability * 100).toFixed(1);
+  document.getElementById('viz-small-pct').textContent = sp + '%';
+  document.getElementById('viz-big-pct').textContent = bp + '%';
+  document.getElementById('viz-small-bar').style.width = sp + '%';
+  document.getElementById('viz-big-bar').style.width = bp + '%';
+  document.getElementById('viz-threshold').textContent = d.threshold;
+
+  const badge = document.getElementById('viz-model-badge');
+  badge.textContent = d.model_size;
+  badge.className = 'model-badge ' + d.model_size.toLowerCase();
+  document.getElementById('viz-reason').textContent = d.routing_reason;
+
+  const fb = document.getElementById('viz-fallback');
+  if (d.fallback_used) {
+    fb.classList.remove('hidden');
+    document.getElementById('viz-fallback-reason').textContent = d.fallback_reason || '';
+  } else {
+    fb.classList.add('hidden');
+  }
+
+  // Answer
+  document.getElementById('chat-answer').textContent = d.answer;
+
+  // Metadata
+  document.getElementById('meta-model').textContent = d.selected_model;
+  document.getElementById('meta-input-tokens').textContent = d.input_tokens;
+  document.getElementById('meta-output-tokens').textContent = d.output_tokens;
+  document.getElementById('meta-total-tokens').textContent = d.total_tokens;
+  document.getElementById('meta-cost').textContent =
+    d.cost_status === 'unavailable' ? 'unavailable' :
+    d.estimated_cost != null ? '$' + d.estimated_cost.toFixed(6) + ' (' + d.cost_status + ')' : '—';
+  document.getElementById('meta-clf-lat').textContent = d.classifier_latency_ms.toFixed(0) + ' ms';
+  document.getElementById('meta-prov-lat').textContent = d.provider_latency_ms.toFixed(0) + ' ms';
+  document.getElementById('meta-total-lat').textContent = d.total_latency_ms.toFixed(0) + ' ms';
+
+  document.getElementById('chat-result').classList.remove('hidden');
+}
+
+// ── Classify ──────────────────────────────────────────────────────────────────
+async function submitClassify() {
+  const q = document.getElementById('clf-question').value.trim();
+  if (!q) return;
+
+  document.getElementById('clf-spinner').classList.remove('hidden');
+  document.getElementById('clf-error').classList.add('hidden');
+  document.getElementById('clf-result').classList.add('hidden');
+
+  try {
+    const r = await fetch(API + '/classify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question: q }),
+    });
+    const d = await r.json();
+
+    if (!r.ok) {
+      const el = document.getElementById('clf-error');
+      el.textContent = d.detail || 'Request failed';
+      el.classList.remove('hidden');
+      return;
+    }
+
+    const sp = (d.small_probability * 100).toFixed(1);
+    const bp = (d.big_probability * 100).toFixed(1);
+    document.getElementById('clf-small-pct').textContent = sp + '%';
+    document.getElementById('clf-big-pct').textContent = bp + '%';
+    document.getElementById('clf-small-bar').style.width = sp + '%';
+    document.getElementById('clf-big-bar').style.width = bp + '%';
+
+    const badge = document.getElementById('clf-badge');
+    badge.textContent = d.model_size;
+    badge.className = 'model-badge ' + d.model_size.toLowerCase();
+    document.getElementById('clf-model').textContent = '→ ' + d.selected_model;
+    document.getElementById('clf-threshold').textContent = d.threshold;
+    document.getElementById('clf-reason').textContent = d.routing_reason;
+
+    document.getElementById('clf-result').classList.remove('hidden');
+  } catch (e) {
+    const el = document.getElementById('clf-error');
+    el.textContent = 'Network error: ' + e.message;
+    el.classList.remove('hidden');
+  } finally {
+    document.getElementById('clf-spinner').classList.add('hidden');
+  }
+}
+
+// ── Benchmark ─────────────────────────────────────────────────────────────────
+async function loadBenchmark() {
+  try {
+    const r = await fetch(API + '/benchmark/results');
+    if (!r.ok) return;
+    const d = await r.json();
+    renderBenchmark(d);
+  } catch {
+    // No results available — notice already shown
+  }
+}
+
+function renderBenchmark(data) {
+  const container = document.getElementById('benchmark-results');
+  if (!data || !data.strategies) return;
+  document.querySelector('.benchmark-notice').classList.add('hidden');
+  container.classList.remove('hidden');
+  // Minimal table rendering
+  let html = '<div class="card"><div class="section-title">Routing Strategy Comparison</div>';
+  html += '<table style="width:100%;border-collapse:collapse;font-size:13px;">';
+  html += '<tr style="color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:0.05em;">';
+  html += '<th style="text-align:left;padding:8px 0;">Strategy</th>';
+  html += '<th style="text-align:right;padding:8px;">Routing Acc.</th>';
+  html += '<th style="text-align:right;padding:8px;">SMALL %</th>';
+  html += '<th style="text-align:right;padding:8px;">BIG %</th>';
+  html += '<th style="text-align:right;padding:8px;">Avg Latency</th>';
+  html += '</tr>';
+  for (const s of data.strategies) {
+    const m = s.metrics;
+    html += `<tr style="border-top:1px solid var(--border);">`;
+    html += `<td style="padding:10px 0;font-weight:600;">${s.strategy}</td>`;
+    html += `<td style="text-align:right;padding:10px 8px;font-family:var(--mono);">${(m.routing_accuracy*100).toFixed(1)}%</td>`;
+    html += `<td style="text-align:right;padding:10px 8px;font-family:var(--mono);color:var(--small-color);">${(m.small_selection_rate*100).toFixed(1)}%</td>`;
+    html += `<td style="text-align:right;padding:10px 8px;font-family:var(--mono);color:var(--big-color);">${(m.big_escalation_rate*100).toFixed(1)}%</td>`;
+    html += `<td style="text-align:right;padding:10px 8px;font-family:var(--mono);">${m.avg_latency_seconds ? (m.avg_latency_seconds*1000).toFixed(0)+'ms' : '—'}</td>`;
+    html += '</tr>';
+  }
+  html += '</table></div>';
+  container.innerHTML = html;
+}
+
+// Enter key submits
+document.getElementById('chat-question').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) submitChat();
+});
+document.getElementById('clf-question').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) submitClassify();
+});
+</script>
+</body>
+</html>
