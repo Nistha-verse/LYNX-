@@ -20,7 +20,7 @@ from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
-_BASE = Path(__file__).resolve().parent
+_BASE = Path(__file__).resolve().parent.parent
 
 
 @dataclass

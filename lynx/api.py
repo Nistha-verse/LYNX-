@@ -26,10 +26,10 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
-from lynx_model import LYNX
-from lynx_pipeline import LYNXPipeline, PipelineRequest
-from lynx_provider import GroqProvider, GroqProviderError
-from lynx_router import LYNXRouter
+from lynx.model import LYNX
+from lynx.pipeline import LYNXPipeline, PipelineRequest
+from lynx.provider import GroqProvider, GroqProviderError
+from lynx.router import LYNXRouter
 
 logging.basicConfig(
     level=logging.INFO,
@@ -37,7 +37,7 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-_BASE = Path(__file__).resolve().parent
+_BASE = Path(__file__).resolve().parent.parent
 
 # ---------------------------------------------------------------------------
 # Application state — loaded once at startup
@@ -121,11 +121,17 @@ class ClassifyResponse(BaseModel):
     threshold: float
 
 
+class OAIMessage(BaseModel):
+    role: str
+    content: str
+
+
 class ChatRequest(BaseModel):
     question: str = Field(..., min_length=1, max_length=4096)
     system_prompt: str = "You are a helpful assistant."
     max_tokens: int = Field(default=1024, ge=1, le=8192)
     temperature: float = Field(default=0.7, ge=0.0, le=2.0)
+    history: list[OAIMessage] = Field(default_factory=list)
 
     @field_validator("question")
     @classmethod
@@ -167,11 +173,6 @@ class ChatResponse(BaseModel):
 
 
 # OpenAI-compatible schemas
-class OAIMessage(BaseModel):
-    role: str
-    content: str
-
-
 class OAIRequest(BaseModel):
     model: str = "lynx"
     messages: list[OAIMessage]
@@ -269,6 +270,11 @@ def chat(body: ChatRequest):
         system_prompt=body.system_prompt,
         max_tokens=body.max_tokens,
         temperature=body.temperature,
+        history=[
+            {"role": m.role, "content": m.content}
+            for m in body.history
+            if m.role in ("user", "assistant")
+        ],
     )
     resp = pipeline.run(req)
 

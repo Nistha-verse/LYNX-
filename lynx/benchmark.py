@@ -34,7 +34,7 @@ from typing import Callable
 
 logger = logging.getLogger(__name__)
 
-_BASE = Path(__file__).resolve().parent
+_BASE = Path(__file__).resolve().parent.parent
 
 # Pricing per 1K tokens — ESTIMATED, not confirmed.
 # Update these values when official pricing is available.
@@ -145,8 +145,8 @@ def run_benchmark(
     small_model = config["small_model"]
     big_model = config["big_model"]
 
-    from lynx_model import LYNX
-    from lynx_router import LYNXRouter
+    from lynx.model import LYNX
+    from lynx.router import LYNXRouter
 
     lynx = LYNX()
     router = LYNXRouter(config=config)

@@ -22,7 +22,7 @@ import pytest
 import torch
 from fastapi.testclient import TestClient
 
-_BASE = Path(__file__).resolve().parent
+_BASE = Path(__file__).resolve().parent.parent
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -30,13 +30,13 @@ _BASE = Path(__file__).resolve().parent
 
 @pytest.fixture(scope="module")
 def lynx():
-    from lynx_model import LYNX
+    from lynx.model import LYNX
     return LYNX()
 
 
 @pytest.fixture(scope="module")
 def router():
-    from lynx_router import LYNXRouter
+    from lynx.router import LYNXRouter
     return LYNXRouter()
 
 
@@ -66,7 +66,7 @@ class TestModelLoading:
         assert n == 230_786
 
     def test_checkpoint_keys_match(self):
-        from lynx_model import LYNXClassifier
+        from lynx.model import LYNXClassifier
         from transformers import AutoModel
 
         encoder = AutoModel.from_pretrained(str(_BASE / "encoder"), local_files_only=True)
@@ -188,7 +188,7 @@ class TestRouting:
         assert decision.model_size == "BIG"
 
     def test_custom_threshold(self):
-        from lynx_router import LYNXRouter
+        from lynx.router import LYNXRouter
         custom_config = {
             "threshold": 0.9,
             "small_model": "small",
@@ -220,7 +220,7 @@ class TestProvider:
         return resp
 
     def test_success_returns_provider_response(self):
-        from lynx_provider import GroqProvider
+        from lynx.provider import GroqProvider
 
         with patch.dict(os.environ, {"GROQ_API_KEY": "test-key"}):
             with patch("groq.Groq") as mock_groq_cls:
@@ -240,7 +240,7 @@ class TestProvider:
         assert not resp.usage_is_estimated
 
     def test_missing_api_key_raises(self):
-        from lynx_provider import GroqProvider
+        from lynx.provider import GroqProvider
 
         env = {k: v for k, v in os.environ.items() if k != "GROQ_API_KEY"}
         with patch.dict(os.environ, env, clear=True):
@@ -249,7 +249,7 @@ class TestProvider:
 
     def test_timeout_raises_provider_error(self):
         import groq as groq_lib
-        from lynx_provider import GroqProvider, GroqProviderError
+        from lynx.provider import GroqProvider, GroqProviderError
 
         with patch.dict(os.environ, {"GROQ_API_KEY": "test-key"}):
             with patch("groq.Groq") as mock_groq_cls:
@@ -264,7 +264,7 @@ class TestProvider:
 
     def test_rate_limit_raises_provider_error(self):
         import groq as groq_lib
-        from lynx_provider import GroqProvider, GroqProviderError
+        from lynx.provider import GroqProvider, GroqProviderError
 
         with patch.dict(os.environ, {"GROQ_API_KEY": "test-key"}):
             with patch("groq.Groq") as mock_groq_cls:
@@ -279,7 +279,7 @@ class TestProvider:
 
     def test_network_failure_raises_provider_error(self):
         import groq as groq_lib
-        from lynx_provider import GroqProvider, GroqProviderError
+        from lynx.provider import GroqProvider, GroqProviderError
 
         with patch.dict(os.environ, {"GROQ_API_KEY": "test-key"}):
             with patch("groq.Groq") as mock_groq_cls:
@@ -293,7 +293,7 @@ class TestProvider:
                     provider.complete("model", [{"role": "user", "content": "hi"}])
 
     def test_missing_usage_marks_estimated(self):
-        from lynx_provider import GroqProvider
+        from lynx.provider import GroqProvider
 
         mock_resp = self._make_mock_response()
         mock_resp.usage = None
@@ -316,7 +316,7 @@ class TestProvider:
 
 class TestPipeline:
     def _mock_provider(self, content="answer"):
-        from lynx_provider import ProviderResponse
+        from lynx.provider import ProviderResponse
         provider = MagicMock()
         provider.complete.return_value = ProviderResponse(
             content=content,
@@ -329,14 +329,14 @@ class TestPipeline:
         return provider
 
     def test_empty_question_returns_error(self, lynx, router):
-        from lynx_pipeline import LYNXPipeline, PipelineRequest
+        from lynx.pipeline import LYNXPipeline, PipelineRequest
 
         pipeline = LYNXPipeline(lynx=lynx, router=router, provider=self._mock_provider())
         resp = pipeline.run(PipelineRequest(question="   "))
         assert resp.error is not None
 
     def test_valid_question_returns_answer(self, lynx, router):
-        from lynx_pipeline import LYNXPipeline, PipelineRequest
+        from lynx.pipeline import LYNXPipeline, PipelineRequest
 
         pipeline = LYNXPipeline(lynx=lynx, router=router, provider=self._mock_provider("42"))
         resp = pipeline.run(PipelineRequest(question="What is 2+2?"))
@@ -344,8 +344,8 @@ class TestPipeline:
         assert resp.error is None
 
     def test_provider_error_propagates_to_response(self, lynx, router):
-        from lynx_pipeline import LYNXPipeline, PipelineRequest
-        from lynx_provider import GroqProviderError
+        from lynx.pipeline import LYNXPipeline, PipelineRequest
+        from lynx.provider import GroqProviderError
 
         provider = MagicMock()
         provider.complete.side_effect = GroqProviderError("timeout")
@@ -355,7 +355,7 @@ class TestPipeline:
         assert resp.answer == ""
 
     def test_response_contains_routing_metadata(self, lynx, router):
-        from lynx_pipeline import LYNXPipeline, PipelineRequest
+        from lynx.pipeline import LYNXPipeline, PipelineRequest
 
         pipeline = LYNXPipeline(lynx=lynx, router=router, provider=self._mock_provider())
         resp = pipeline.run(PipelineRequest(question="What is 2+2?"))
@@ -364,7 +364,7 @@ class TestPipeline:
         assert isinstance(resp.routing_reason, str)
 
     def test_latency_fields_are_positive(self, lynx, router):
-        from lynx_pipeline import LYNXPipeline, PipelineRequest
+        from lynx.pipeline import LYNXPipeline, PipelineRequest
 
         pipeline = LYNXPipeline(lynx=lynx, router=router, provider=self._mock_provider())
         resp = pipeline.run(PipelineRequest(question="What is 2+2?"))
@@ -380,7 +380,7 @@ class TestPipeline:
 @pytest.fixture(scope="module")
 def api_client(lynx, router):
     """TestClient with mocked pipeline (no real Groq calls)."""
-    from lynx_provider import ProviderResponse
+    from lynx.provider import ProviderResponse
 
     mock_provider = MagicMock()
     mock_provider.complete.return_value = ProviderResponse(
@@ -392,10 +392,10 @@ def api_client(lynx, router):
         latency_seconds=0.05,
     )
 
-    from lynx_pipeline import LYNXPipeline
+    from lynx.pipeline import LYNXPipeline
     pipeline = LYNXPipeline(lynx=lynx, router=router, provider=mock_provider)
 
-    import lynx_api
+    from lynx import api as lynx_api
     lynx_api._state["lynx"] = lynx
     lynx_api._state["router"] = router
     lynx_api._state["pipeline"] = pipeline
@@ -455,7 +455,7 @@ class TestAPI:
         assert resp.status_code == 422
 
     def test_chat_no_provider_returns_503(self, lynx, router):
-        import lynx_api
+        from lynx import api as lynx_api
         from fastapi.testclient import TestClient
 
         lynx_api._state["lynx"] = lynx
@@ -593,21 +593,21 @@ class TestBenchmarkMetrics:
     """Unit tests for benchmark calculation logic (no LLM calls)."""
 
     def test_small_selection_rate(self):
-        from lynx_benchmark import compute_metrics
+        from lynx.benchmark import compute_metrics
 
         decisions = ["SMALL", "SMALL", "BIG", "SMALL"]
         metrics = compute_metrics(decisions, correct_labels=["SMALL"] * 4, answers=["a"] * 4, ground_truth=["a"] * 4)
         assert abs(metrics["small_selection_rate"] - 0.75) < 1e-9
 
     def test_big_escalation_rate(self):
-        from lynx_benchmark import compute_metrics
+        from lynx.benchmark import compute_metrics
 
         decisions = ["SMALL", "BIG", "BIG"]
         metrics = compute_metrics(decisions, correct_labels=["SMALL"] * 3, answers=["a"] * 3, ground_truth=["a"] * 3)
         assert abs(metrics["big_escalation_rate"] - 2 / 3) < 1e-9
 
     def test_routing_accuracy(self):
-        from lynx_benchmark import compute_metrics
+        from lynx.benchmark import compute_metrics
 
         decisions = ["SMALL", "BIG", "SMALL", "BIG"]
         correct = ["SMALL", "BIG", "BIG", "BIG"]
@@ -615,7 +615,7 @@ class TestBenchmarkMetrics:
         assert abs(metrics["routing_accuracy"] - 0.75) < 1e-9
 
     def test_cost_estimate_is_labeled(self):
-        from lynx_benchmark import compute_metrics
+        from lynx.benchmark import compute_metrics
 
         decisions = ["SMALL", "BIG"]
         metrics = compute_metrics(
@@ -637,7 +637,7 @@ class TestFallback:
     """Tests for SMALL→BIG fallback when primary model fails."""
 
     def _make_provider_response(self, content="fallback answer"):
-        from lynx_provider import ProviderResponse
+        from lynx.provider import ProviderResponse
         return ProviderResponse(
             content=content,
             model="openai/gpt-oss-120b",
@@ -648,8 +648,8 @@ class TestFallback:
         )
 
     def test_small_failure_escalates_to_big_when_enabled(self, lynx, router):
-        from lynx_pipeline import LYNXPipeline, PipelineRequest
-        from lynx_provider import GroqProviderError
+        from lynx.pipeline import LYNXPipeline, PipelineRequest
+        from lynx.provider import GroqProviderError
 
         provider = MagicMock()
         # Force SMALL to fail, BIG to succeed
@@ -658,7 +658,7 @@ class TestFallback:
             self._make_provider_response("fallback answer"),
         ]
         # Use a router that always routes to SMALL
-        from lynx_router import LYNXRouter
+        from lynx.router import LYNXRouter
         small_router = LYNXRouter(config={
             "threshold": 0.99,  # almost never BIG
             "small_model": "openai/gpt-oss-20b",
@@ -672,9 +672,9 @@ class TestFallback:
         assert resp.fallback_reason is not None
 
     def test_fallback_disabled_returns_error(self, lynx, router):
-        from lynx_pipeline import LYNXPipeline, PipelineRequest
-        from lynx_provider import GroqProviderError
-        from lynx_router import LYNXRouter
+        from lynx.pipeline import LYNXPipeline, PipelineRequest
+        from lynx.provider import GroqProviderError
+        from lynx.router import LYNXRouter
 
         provider = MagicMock()
         provider.complete.side_effect = GroqProviderError("timeout")
@@ -689,9 +689,9 @@ class TestFallback:
         assert resp.error is not None
 
     def test_big_failure_returns_error_no_further_fallback(self, lynx, router):
-        from lynx_pipeline import LYNXPipeline, PipelineRequest
-        from lynx_provider import GroqProviderError
-        from lynx_router import LYNXRouter
+        from lynx.pipeline import LYNXPipeline, PipelineRequest
+        from lynx.provider import GroqProviderError
+        from lynx.router import LYNXRouter
 
         provider = MagicMock()
         provider.complete.side_effect = GroqProviderError("BIG timeout")
@@ -707,8 +707,8 @@ class TestFallback:
         assert provider.complete.call_count == 1
 
     def test_no_fallback_when_primary_succeeds(self, lynx, router):
-        from lynx_pipeline import LYNXPipeline, PipelineRequest
-        from lynx_provider import ProviderResponse
+        from lynx.pipeline import LYNXPipeline, PipelineRequest
+        from lynx.provider import ProviderResponse
 
         provider = MagicMock()
         provider.complete.return_value = ProviderResponse(
@@ -733,7 +733,7 @@ class TestPipelineResponseFields:
     """Tests for the extended PipelineResponse fields added in Phase 4."""
 
     def _mock_provider(self, content="answer"):
-        from lynx_provider import ProviderResponse
+        from lynx.provider import ProviderResponse
         provider = MagicMock()
         provider.complete.return_value = ProviderResponse(
             content=content,
@@ -746,7 +746,7 @@ class TestPipelineResponseFields:
         return provider
 
     def test_ms_latency_fields_present(self, lynx, router):
-        from lynx_pipeline import LYNXPipeline, PipelineRequest
+        from lynx.pipeline import LYNXPipeline, PipelineRequest
 
         pipeline = LYNXPipeline(lynx=lynx, router=router, provider=self._mock_provider())
         resp = pipeline.run(PipelineRequest(question="what is the capital of france"))
@@ -755,7 +755,7 @@ class TestPipelineResponseFields:
         assert resp.total_latency_ms >= resp.classifier_latency_ms + resp.provider_latency_ms - 1
 
     def test_ms_and_seconds_latency_consistent(self, lynx, router):
-        from lynx_pipeline import LYNXPipeline, PipelineRequest
+        from lynx.pipeline import LYNXPipeline, PipelineRequest
 
         pipeline = LYNXPipeline(lynx=lynx, router=router, provider=self._mock_provider())
         resp = pipeline.run(PipelineRequest(question="what is the capital of france"))
@@ -763,7 +763,7 @@ class TestPipelineResponseFields:
         assert abs(resp.provider_latency_ms / 1000.0 - resp.provider_latency_seconds) < 1e-9
 
     def test_input_output_tokens_match_provider(self, lynx, router):
-        from lynx_pipeline import LYNXPipeline, PipelineRequest
+        from lynx.pipeline import LYNXPipeline, PipelineRequest
 
         pipeline = LYNXPipeline(lynx=lynx, router=router, provider=self._mock_provider())
         resp = pipeline.run(PipelineRequest(question="what is the capital of france"))
@@ -772,7 +772,7 @@ class TestPipelineResponseFields:
         assert resp.total_tokens == 20
 
     def test_legacy_token_aliases(self, lynx, router):
-        from lynx_pipeline import LYNXPipeline, PipelineRequest
+        from lynx.pipeline import LYNXPipeline, PipelineRequest
 
         pipeline = LYNXPipeline(lynx=lynx, router=router, provider=self._mock_provider())
         resp = pipeline.run(PipelineRequest(question="what is the capital of france"))
@@ -780,7 +780,7 @@ class TestPipelineResponseFields:
         assert resp.completion_tokens == resp.output_tokens
 
     def test_cost_status_unavailable_when_no_pricing(self, lynx, router):
-        from lynx_pipeline import LYNXPipeline, PipelineRequest
+        from lynx.pipeline import LYNXPipeline, PipelineRequest
 
         pipeline = LYNXPipeline(lynx=lynx, router=router, provider=self._mock_provider())
         resp = pipeline.run(PipelineRequest(question="what is the capital of france"))
@@ -789,9 +789,9 @@ class TestPipelineResponseFields:
         assert resp.estimated_cost is None
 
     def test_original_model_preserved_after_fallback(self, lynx, router):
-        from lynx_pipeline import LYNXPipeline, PipelineRequest
-        from lynx_provider import GroqProviderError, ProviderResponse
-        from lynx_router import LYNXRouter
+        from lynx.pipeline import LYNXPipeline, PipelineRequest
+        from lynx.provider import GroqProviderError, ProviderResponse
+        from lynx.router import LYNXRouter
 
         provider = MagicMock()
         provider.complete.side_effect = [
@@ -826,9 +826,9 @@ class TestPipelineResponseFields:
 @pytest.fixture(scope="module")
 def api_client_with_pipeline(lynx, router):
     """Fresh TestClient with pipeline set — used by OpenAI endpoint tests."""
-    from lynx_provider import ProviderResponse
-    from lynx_pipeline import LYNXPipeline
-    import lynx_api
+    from lynx.provider import ProviderResponse
+    from lynx.pipeline import LYNXPipeline
+    from lynx import api as lynx_api
 
     mock_provider = MagicMock()
     mock_provider.complete.return_value = ProviderResponse(
@@ -917,10 +917,10 @@ class TestOpenAIEndpoint:
         assert resp.status_code == 200
 
     def test_no_provider_returns_503(self, lynx, router, api_client_with_pipeline):
-        import lynx_api
+        from lynx import api as lynx_api
         from fastapi.testclient import TestClient
-        from lynx_provider import ProviderResponse
-        from lynx_pipeline import LYNXPipeline
+        from lynx.provider import ProviderResponse
+        from lynx.pipeline import LYNXPipeline
 
         # Save current pipeline so we can restore it
         saved_pipeline = lynx_api._state.get("pipeline")

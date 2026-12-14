@@ -15,9 +15,9 @@ import logging
 import time
 from dataclasses import dataclass, field
 
-from lynx_model import LYNX
-from lynx_provider import GroqProvider, GroqProviderError, ProviderResponse
-from lynx_router import LYNXRouter, RoutingDecision
+from lynx.model import LYNX
+from lynx.provider import GroqProvider, GroqProviderError, ProviderResponse
+from lynx.router import LYNXRouter, RoutingDecision
 
 logger = logging.getLogger(__name__)
 
@@ -28,6 +28,7 @@ class PipelineRequest:
     system_prompt: str = "You are a helpful assistant."
     max_tokens: int = 1024
     temperature: float = 0.7
+    history: list[dict] | None = None
 
 
 @dataclass
@@ -129,8 +130,14 @@ class LYNXPipeline:
 
         messages = [
             {"role": "system", "content": request.system_prompt},
-            {"role": "user", "content": question},
         ]
+        if request.history:
+            for msg in request.history:
+                role = msg.get("role")
+                content = msg.get("content")
+                if role in ("user", "assistant") and isinstance(content, str) and content.strip():
+                    messages.append({"role": role, "content": content})
+        messages.append({"role": "user", "content": question})
 
         # 3. Call provider with optional fallback
         provider_resp, fallback_used, fallback_reason = self._call_with_fallback(
@@ -279,7 +286,7 @@ def _compute_cost(
     Pricing for openai/gpt-oss-20b and openai/gpt-oss-120b is not publicly
     documented. Returns (None, "unavailable") until pricing is configured.
     """
-    from lynx_benchmark import _PRICE_PER_1K
+    from lynx.benchmark import _PRICE_PER_1K
     price = _PRICE_PER_1K.get(model)
     if price is None or price == 0.0:
         return None, "unavailable"

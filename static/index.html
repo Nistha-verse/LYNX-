@@ -8,119 +8,427 @@
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
   :root {
-    --bg: #0f0f0f;
-    --surface: #161616;
-    --border: #2a2a2a;
-    --text: #e8e8e8;
+    --bg: #0c0c0c;
+    --surface: #141414;
+    --surface-2: #1b1b1b;
+    --border: #262626;
+    --border-hover: #363636;
+    --text: #ededed;
     --muted: #888;
     --small-color: #4a9eff;
     --big-color: #ff6b35;
     --accent: #c8ff00;
-    --error: #ff4444;
+    --error: #ff4d4d;
     --success: #44cc88;
     --font: 'Inter', system-ui, -apple-system, sans-serif;
-    --mono: 'JetBrains Mono', 'Fira Code', monospace;
+    --mono: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
   }
 
-  body {
+  html, body {
+    height: 100%;
     background: var(--bg);
     color: var(--text);
     font-family: var(--font);
     font-size: 14px;
     line-height: 1.6;
-    min-height: 100vh;
   }
 
+  body {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ── Header ─────────────────────────────────────────────────────────────── */
   header {
     border-bottom: 1px solid var(--border);
-    padding: 20px 32px;
+    background: var(--bg);
+    padding: 14px 24px;
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 20px;
+    flex-shrink: 0;
   }
 
+  .brand { display: flex; flex-direction: column; }
   .logo {
-    font-size: 18px;
+    font-size: 17px;
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.1em;
     color: var(--accent);
+    line-height: 1.1;
   }
-
   .logo-sub {
-    font-size: 11px;
+    font-size: 10px;
     color: var(--muted);
-    letter-spacing: 0.04em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
   }
 
-  .status-dot {
-    width: 8px; height: 8px;
-    border-radius: 50%;
-    background: var(--muted);
-    margin-left: auto;
-  }
-  .status-dot.ok { background: var(--success); }
-  .status-dot.err { background: var(--error); }
-
-  .status-label { font-size: 12px; color: var(--muted); }
-
-  main {
-    max-width: 900px;
-    margin: 0 auto;
-    padding: 32px 24px;
-    display: grid;
-    gap: 24px;
-  }
-
-  .tabs {
+  .nav-tabs {
     display: flex;
-    gap: 0;
-    border-bottom: 1px solid var(--border);
+    gap: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 3px;
+    margin-left: 12px;
   }
 
   .tab {
-    padding: 10px 20px;
-    font-size: 13px;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 500;
     color: var(--muted);
     cursor: pointer;
-    border-bottom: 2px solid transparent;
-    margin-bottom: -1px;
-    background: none;
-    border-top: none;
-    border-left: none;
-    border-right: none;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
     font-family: var(--font);
-    letter-spacing: 0.02em;
+    transition: all 0.15s ease;
   }
+  .tab:hover { color: var(--text); }
   .tab.active {
-    color: var(--text);
-    border-bottom-color: var(--accent);
+    color: #0c0c0c;
+    background: var(--accent);
+    font-weight: 600;
   }
 
-  .panel { display: none; }
-  .panel.active { display: block; }
+  .header-right {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
 
+  /* Classifier Mode toggle */
+  .toggle-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    cursor: pointer;
+    user-select: none;
+    transition: border-color 0.15s ease;
+  }
+  .toggle-wrap:hover { border-color: var(--border-hover); }
+  .toggle-wrap.on { border-color: rgba(200, 255, 0, 0.45); }
+
+  .toggle-label {
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .toggle-wrap.on .toggle-label { color: var(--accent); }
+
+  .switch {
+    width: 30px;
+    height: 16px;
+    background: #2a2a2a;
+    border-radius: 999px;
+    position: relative;
+    transition: background 0.15s ease;
+  }
+  .switch::after {
+    content: "";
+    position: absolute;
+    top: 2px; left: 2px;
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: var(--muted);
+    transition: transform 0.15s ease, background 0.15s ease;
+  }
+  .toggle-wrap.on .switch { background: rgba(200, 255, 0, 0.25); }
+  .toggle-wrap.on .switch::after {
+    transform: translateX(14px);
+    background: var(--accent);
+  }
+
+  .btn-ghost {
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: var(--font);
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .btn-ghost:hover { border-color: var(--border-hover); background: var(--surface-2); }
+
+  .status-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+  .status-dot.ok { background: var(--success); box-shadow: 0 0 8px rgba(68, 204, 136, 0.4); }
+  .status-dot.err { background: var(--error); }
+
+  /* ── Panels ─────────────────────────────────────────────────────────────── */
+  .panel { display: none; flex: 1; min-height: 0; }
+  .panel.active { display: flex; flex-direction: column; }
+
+  /* ── Chat Layout ────────────────────────────────────────────────────────── */
+  .chat-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px 16px 16px;
+  }
+
+  .chat-thread {
+    max-width: 820px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .empty-state {
+    margin: 12vh auto 0;
+    max-width: 520px;
+    text-align: center;
+    color: var(--muted);
+  }
+  .empty-state h2 {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 8px;
+    letter-spacing: -0.01em;
+  }
+  .empty-state p { font-size: 13px; margin-bottom: 20px; }
+  .prompts-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .prompt-chip {
+    text-align: left;
+    padding: 10px 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 12px;
+    cursor: pointer;
+    font-family: var(--font);
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .prompt-chip:hover { border-color: var(--accent); background: var(--surface-2); }
+
+  .msg-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .msg-row.user { align-items: flex-end; }
+  .msg-row.assistant { align-items: flex-start; }
+
+  .msg-bubble {
+    max-width: 85%;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 14px;
+    line-height: 1.65;
+    word-break: break-word;
+  }
+  .msg-row.user .msg-bubble {
+    background: var(--surface-2);
+    border: 1px solid var(--border-hover);
+    border-bottom-right-radius: 4px;
+    white-space: pre-wrap;
+  }
+  .msg-row.assistant .msg-bubble {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-bottom-left-radius: 4px;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  /* Formatted markdown inside assistant messages */
+  .msg-bubble p { margin-bottom: 10px; }
+  .msg-bubble p:last-child { margin-bottom: 0; }
+  .msg-bubble pre {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    margin: 10px 0;
+  }
+  .msg-bubble code {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    background: rgba(255, 255, 255, 0.06);
+    padding: 2px 5px;
+    border-radius: 4px;
+  }
+  .msg-bubble pre code { background: none; padding: 0; }
+  .msg-bubble ul, .msg-bubble ol { margin: 8px 0 8px 20px; }
+
+  /* Classifier strip (shown only when Classifier Mode is ON) */
+  .clf-strip {
+    display: none;
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 12px;
+    gap: 12px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  body.classifier-on .clf-strip { display: flex; }
+
+  .model-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 5px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+  .model-badge.SMALL {
+    background: rgba(74, 158, 255, 0.14);
+    color: var(--small-color);
+    border: 1px solid rgba(74, 158, 255, 0.35);
+  }
+  .model-badge.BIG {
+    background: rgba(255, 107, 53, 0.14);
+    color: var(--big-color);
+    border: 1px solid rgba(255, 107, 53, 0.35);
+  }
+
+  .clf-mono {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .clf-bar-mini {
+    width: 110px;
+    height: 6px;
+    background: var(--bg);
+    border-radius: 999px;
+    overflow: hidden;
+    display: flex;
+    border: 1px solid var(--border);
+  }
+  .clf-bar-small { background: var(--small-color); height: 100%; }
+  .clf-bar-big   { background: var(--big-color); height: 100%; }
+
+  .clf-metrics {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* Sticky Composer */
+  .composer-wrap {
+    border-top: 1px solid var(--border);
+    background: var(--bg);
+    padding: 14px 16px 18px;
+    flex-shrink: 0;
+  }
+
+  .composer {
+    max-width: 820px;
+    margin: 0 auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    transition: border-color 0.15s ease;
+  }
+  .composer:focus-within { border-color: var(--accent); }
+
+  .composer textarea {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 14px;
+    line-height: 1.5;
+    resize: none;
+    outline: none;
+    max-height: 180px;
+    min-height: 24px;
+  }
+
+  .btn-send {
+    background: var(--accent);
+    color: #0c0c0c;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: var(--font);
+    flex-shrink: 0;
+    transition: opacity 0.15s ease;
+  }
+  .btn-send:hover { opacity: 0.9; }
+  .btn-send:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .composer-hint {
+    max-width: 820px;
+    margin: 6px auto 0;
+    font-size: 11px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* ── Standalone Classify & Benchmark panels ─────────────────────────────── */
+  .page-wrap {
+    flex: 1;
+    overflow-y: auto;
+    padding: 28px 16px;
+  }
+  .page-inner {
+    max-width: 820px;
+    margin: 0 auto;
+    display: grid;
+    gap: 20px;
+  }
   .card {
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: 10px;
     padding: 20px;
   }
-
-  label {
+  .field-label {
     display: block;
-    font-size: 12px;
+    font-size: 11px;
     color: var(--muted);
     text-transform: uppercase;
     letter-spacing: 0.06em;
     margin-bottom: 8px;
   }
-
-  textarea, input[type="text"] {
+  .input-box {
     width: 100%;
     background: var(--bg);
     border: 1px solid var(--border);
-    border-radius: 4px;
+    border-radius: 8px;
     color: var(--text);
     font-family: var(--font);
     font-size: 14px;
@@ -128,122 +436,39 @@
     resize: vertical;
     outline: none;
   }
-  textarea:focus, input[type="text"]:focus {
-    border-color: #444;
-  }
+  .input-box:focus { border-color: var(--accent); }
 
-  .row { display: flex; gap: 12px; align-items: flex-end; }
-
-  .field { flex: 1; }
-
-  button {
-    background: var(--accent);
-    color: #000;
-    border: none;
-    border-radius: 4px;
-    padding: 12px 24px;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    font-family: var(--font);
-    letter-spacing: 0.04em;
-    white-space: nowrap;
+  .prob-bar-wrap { margin-bottom: 12px; }
+  .prob-bar-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-family: var(--mono);
+    margin-bottom: 5px;
   }
-  button:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
-  button.secondary {
-    background: var(--surface);
-    color: var(--text);
-    border: 1px solid var(--border);
-  }
-
-  .routing-viz {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr auto 1fr;
-    align-items: center;
-    gap: 8px;
-    padding: 16px 0;
-  }
-
-  .viz-box {
+  .prob-bar-track {
+    height: 8px;
     background: var(--bg);
+    border-radius: 999px;
+    overflow: hidden;
     border: 1px solid var(--border);
-    border-radius: 4px;
-    padding: 12px;
-    text-align: center;
   }
-
-  .viz-box .label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
-  .viz-box .value { font-size: 13px; font-weight: 600; margin-top: 4px; font-family: var(--mono); }
-
-  .viz-arrow { color: var(--muted); font-size: 18px; text-align: center; }
-
-  .model-badge {
-    display: inline-block;
-    padding: 3px 10px;
-    border-radius: 3px;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-  }
-  .model-badge.small { background: rgba(74,158,255,0.15); color: var(--small-color); border: 1px solid rgba(74,158,255,0.3); }
-  .model-badge.big   { background: rgba(255,107,53,0.15);  color: var(--big-color);   border: 1px solid rgba(255,107,53,0.3); }
-
-  .prob-bar-wrap { margin: 8px 0; }
-  .prob-bar-label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
-  .prob-bar-track { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
-  .prob-bar-fill { height: 100%; border-radius: 3px; transition: width 0.3s ease; }
+  .prob-bar-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
   .prob-bar-fill.small { background: var(--small-color); }
-  .prob-bar-fill.big   { background: var(--big-color); }
-
-  .answer-box {
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    padding: 16px;
-    font-size: 14px;
-    line-height: 1.7;
-    white-space: pre-wrap;
-    word-break: break-word;
-    min-height: 80px;
-  }
-
-  .meta-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-    gap: 12px;
-    margin-top: 16px;
-  }
-
-  .meta-item { }
-  .meta-item .k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
-  .meta-item .v { font-size: 13px; font-family: var(--mono); margin-top: 2px; }
+  .prob-bar-fill.big { background: var(--big-color); }
 
   .error-msg {
-    background: rgba(255,68,68,0.1);
-    border: 1px solid rgba(255,68,68,0.3);
-    border-radius: 4px;
-    padding: 12px;
+    background: rgba(255, 77, 77, 0.1);
+    border: 1px solid rgba(255, 77, 77, 0.3);
+    border-radius: 8px;
+    padding: 12px 14px;
     color: var(--error);
     font-size: 13px;
   }
 
-  .fallback-badge {
-    display: inline-block;
-    padding: 2px 8px;
-    border-radius: 3px;
-    font-size: 11px;
-    background: rgba(255,200,0,0.1);
-    color: #ffc800;
-    border: 1px solid rgba(255,200,0,0.3);
-  }
-
   .spinner {
     display: inline-block;
-    width: 14px; height: 14px;
+    width: 13px; height: 13px;
     border: 2px solid var(--border);
     border-top-color: var(--accent);
     border-radius: 50%;
@@ -253,200 +478,129 @@
   }
   @keyframes spin { to { transform: rotate(360deg); } }
 
-  .section-title {
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--muted);
-    margin-bottom: 12px;
-  }
-
-  .benchmark-notice {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 24px;
-    text-align: center;
-    color: var(--muted);
-    font-size: 13px;
-    line-height: 1.8;
-  }
-
-  .benchmark-notice strong { color: var(--text); }
-
-  .classify-result {
-    margin-top: 16px;
-  }
-
-  hr { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
-
   .hidden { display: none !important; }
 </style>
 </head>
 <body>
 
 <header>
-  <div>
+  <div class="brand">
     <div class="logo">LYNX</div>
     <div class="logo-sub">Lightweight Neural Yield eXchange</div>
   </div>
-  <div id="status-dot" class="status-dot"></div>
-  <span id="status-label" class="status-label">checking…</span>
+
+  <nav class="nav-tabs">
+    <button class="tab active" data-tab="chat" onclick="switchTab('chat')">Chat</button>
+    <button class="tab" data-tab="classify" onclick="switchTab('classify')">Classify</button>
+    <button class="tab" data-tab="benchmark" onclick="switchTab('benchmark')">Benchmark</button>
+  </nav>
+
+  <div class="header-right">
+    <div id="clf-mode-toggle" class="toggle-wrap" onclick="toggleClassifierMode()" title="Show routing & classifier details in chat">
+      <span class="toggle-label">Classifier Mode</span>
+      <div class="switch"></div>
+    </div>
+    <button class="btn-ghost" onclick="newChat()">New Chat</button>
+    <div class="status-pill">
+      <div id="status-dot" class="status-dot"></div>
+      <span id="status-label">checking…</span>
+    </div>
+  </div>
 </header>
 
-<main>
-  <div class="tabs">
-    <button class="tab active" onclick="switchTab('chat')">Chat</button>
-    <button class="tab" onclick="switchTab('classify')">Classify</button>
-    <button class="tab" onclick="switchTab('benchmark')">Benchmark</button>
-  </div>
-
-  <!-- CHAT PANEL -->
-  <div id="panel-chat" class="panel active">
-    <div class="card">
-      <label>Question</label>
-      <textarea id="chat-question" rows="3" placeholder="Ask anything…"></textarea>
-      <div style="margin-top:12px; display:flex; gap:8px; align-items:center;">
-        <button id="chat-btn" onclick="submitChat()">Submit</button>
-        <span id="chat-spinner" class="hidden"><span class="spinner"></span>Routing…</span>
+<!-- CHAT PANEL -->
+<section id="panel-chat" class="panel active">
+  <div id="chat-scroll" class="chat-scroll">
+    <div id="chat-thread" class="chat-thread">
+      <div id="empty-state" class="empty-state">
+        <h2>Ask anything in a single thread</h2>
+        <p>LYNX automatically routes simple prompts to the small model and complex prompts to the large model. Turn on <strong>Classifier Mode</strong> above to inspect routing decisions.</p>
+        <div class="prompts-grid">
+          <button class="prompt-chip" onclick="usePrompt('What is the capital of France?')">What is the capital of France?</button>
+          <button class="prompt-chip" onclick="usePrompt('Explain quantum entanglement with an analogy.')">Explain quantum entanglement with an analogy.</button>
+          <button class="prompt-chip" onclick="usePrompt('Write a Python function to merge two sorted lists.')">Write a Python function to merge two sorted lists.</button>
+          <button class="prompt-chip" onclick="usePrompt('Compare Keynesian and Austrian economics.')">Compare Keynesian and Austrian economics.</button>
+        </div>
       </div>
     </div>
+  </div>
 
-    <div id="chat-error" class="error-msg hidden"></div>
+  <div class="composer-wrap">
+    <div class="composer">
+      <textarea id="chat-input" rows="1" placeholder="Message LYNX…" onkeydown="handleComposerKey(event)" oninput="autoResize(this)"></textarea>
+      <button id="chat-send" class="btn-send" onclick="sendChat()">Send</button>
+    </div>
+    <div class="composer-hint">
+      <span>Enter to send · Shift+Enter for new line</span>
+      <span id="chat-typing" class="hidden"><span class="spinner"></span>Thinking…</span>
+    </div>
+  </div>
+</section>
 
-    <div id="chat-result" class="hidden">
-      <!-- Routing visualization -->
+<!-- CLASSIFY PANEL -->
+<section id="panel-classify" class="panel">
+  <div class="page-wrap">
+    <div class="page-inner">
       <div class="card">
-        <div class="section-title">Routing Decision</div>
-        <div class="routing-viz">
-          <div class="viz-box">
-            <div class="label">Question</div>
-            <div class="value" id="viz-question" style="font-size:11px; color:var(--muted);">—</div>
-          </div>
-          <div class="viz-arrow">→</div>
-          <div class="viz-box">
-            <div class="label">Classifier</div>
-            <div style="margin-top:6px;">
-              <div class="prob-bar-wrap">
-                <div class="prob-bar-label">
-                  <span style="color:var(--small-color)">SMALL</span>
-                  <span id="viz-small-pct">—</span>
-                </div>
-                <div class="prob-bar-track"><div id="viz-small-bar" class="prob-bar-fill small" style="width:0%"></div></div>
-              </div>
-              <div class="prob-bar-wrap">
-                <div class="prob-bar-label">
-                  <span style="color:var(--big-color)">BIG</span>
-                  <span id="viz-big-pct">—</span>
-                </div>
-                <div class="prob-bar-track"><div id="viz-big-bar" class="prob-bar-fill big" style="width:0%"></div></div>
-              </div>
-              <div style="font-size:11px; color:var(--muted); margin-top:4px;">threshold: <span id="viz-threshold">—</span></div>
-            </div>
-          </div>
-          <div class="viz-arrow">→</div>
-          <div class="viz-box">
-            <div class="label">Selected Model</div>
-            <div class="value" style="margin-top:6px;">
-              <span id="viz-model-badge" class="model-badge">—</span>
-            </div>
-            <div style="font-size:11px; color:var(--muted); margin-top:6px;" id="viz-reason">—</div>
-          </div>
-        </div>
-        <div id="viz-fallback" class="hidden" style="margin-top:8px; font-size:12px; color:var(--muted);">
-          <span class="fallback-badge">FALLBACK</span>
-          <span id="viz-fallback-reason" style="margin-left:8px;"></span>
+        <label class="field-label">Question</label>
+        <textarea id="clf-question" class="input-box" rows="3" placeholder="Test routing without calling an LLM…"></textarea>
+        <div style="margin-top:12px; display:flex; gap:10px; align-items:center;">
+          <button class="btn-send" id="clf-btn" onclick="submitClassify()">Classify</button>
+          <span id="clf-spinner" class="hidden"><span class="spinner"></span>Classifying…</span>
         </div>
       </div>
 
-      <!-- Answer -->
-      <div class="card">
-        <div class="section-title">Answer</div>
-        <div id="chat-answer" class="answer-box"></div>
-      </div>
+      <div id="clf-error" class="error-msg hidden"></div>
 
-      <!-- Metadata -->
-      <div class="card">
-        <div class="section-title">Metadata</div>
-        <div class="meta-grid">
-          <div class="meta-item"><div class="k">Model</div><div class="v" id="meta-model">—</div></div>
-          <div class="meta-item"><div class="k">Input tokens</div><div class="v" id="meta-input-tokens">—</div></div>
-          <div class="meta-item"><div class="k">Output tokens</div><div class="v" id="meta-output-tokens">—</div></div>
-          <div class="meta-item"><div class="k">Total tokens</div><div class="v" id="meta-total-tokens">—</div></div>
-          <div class="meta-item"><div class="k">Cost</div><div class="v" id="meta-cost">—</div></div>
-          <div class="meta-item"><div class="k">Classifier latency</div><div class="v" id="meta-clf-lat">—</div></div>
-          <div class="meta-item"><div class="k">Provider latency</div><div class="v" id="meta-prov-lat">—</div></div>
-          <div class="meta-item"><div class="k">Total latency</div><div class="v" id="meta-total-lat">—</div></div>
+      <div id="clf-result" class="card hidden">
+        <div style="display:flex; align-items:center; gap:12px; margin-bottom:16px;">
+          <span id="clf-badge" class="model-badge">—</span>
+          <span id="clf-model" class="clf-mono"></span>
+        </div>
+        <div class="prob-bar-wrap">
+          <div class="prob-bar-label">
+            <span style="color:var(--small-color)">SMALL</span>
+            <span id="clf-small-pct">—</span>
+          </div>
+          <div class="prob-bar-track"><div id="clf-small-bar" class="prob-bar-fill small" style="width:0%"></div></div>
+        </div>
+        <div class="prob-bar-wrap">
+          <div class="prob-bar-label">
+            <span style="color:var(--big-color)">BIG</span>
+            <span id="clf-big-pct">—</span>
+          </div>
+          <div class="prob-bar-track"><div id="clf-big-bar" class="prob-bar-fill big" style="width:0%"></div></div>
+        </div>
+        <div style="font-size:12px; color:var(--muted); margin-top:12px;">
+          Threshold: <span id="clf-threshold" class="clf-mono" style="color:var(--text);"></span>
+          &nbsp;·&nbsp;
+          Reason: <span id="clf-reason" style="color:var(--text);"></span>
         </div>
       </div>
     </div>
   </div>
+</section>
 
-  <!-- CLASSIFY PANEL -->
-  <div id="panel-classify" class="panel">
-    <div class="card">
-      <label>Question</label>
-      <textarea id="clf-question" rows="3" placeholder="Enter a question to classify…"></textarea>
-      <div style="margin-top:12px; display:flex; gap:8px; align-items:center;">
-        <button onclick="submitClassify()">Classify</button>
-        <span id="clf-spinner" class="hidden"><span class="spinner"></span>Classifying…</span>
+<!-- BENCHMARK PANEL -->
+<section id="panel-benchmark" class="panel">
+  <div class="page-wrap">
+    <div class="page-inner">
+      <div id="benchmark-notice" class="card" style="text-align:center; color:var(--muted);">
+        <strong style="color:var(--text);">Benchmark results are not yet available.</strong><br><br>
+        Run <code style="font-family:var(--mono); color:var(--accent);">python scripts/run_benchmark.py</code> with <code>GROQ_API_KEY</code> set to generate <code>benchmark_results.json</code>.
       </div>
-    </div>
-
-    <div id="clf-error" class="error-msg hidden"></div>
-
-    <div id="clf-result" class="hidden card classify-result">
-      <div class="section-title">Classification Result</div>
-      <div style="display:flex; align-items:center; gap:12px; margin-bottom:16px;">
-        <span id="clf-badge" class="model-badge">—</span>
-        <span id="clf-model" style="font-size:12px; color:var(--muted);"></span>
-      </div>
-      <div class="prob-bar-wrap">
-        <div class="prob-bar-label">
-          <span style="color:var(--small-color)">SMALL</span>
-          <span id="clf-small-pct">—</span>
-        </div>
-        <div class="prob-bar-track"><div id="clf-small-bar" class="prob-bar-fill small" style="width:0%"></div></div>
-      </div>
-      <div class="prob-bar-wrap">
-        <div class="prob-bar-label">
-          <span style="color:var(--big-color)">BIG</span>
-          <span id="clf-big-pct">—</span>
-        </div>
-        <div class="prob-bar-track"><div id="clf-big-bar" class="prob-bar-fill big" style="width:0%"></div></div>
-      </div>
-      <hr>
-      <div style="font-size:12px; color:var(--muted);">
-        Threshold: <span id="clf-threshold" style="color:var(--text); font-family:var(--mono);"></span>
-        &nbsp;·&nbsp;
-        Routing reason: <span id="clf-reason" style="color:var(--text);"></span>
-      </div>
+      <div id="benchmark-results" class="hidden"></div>
     </div>
   </div>
-
-  <!-- BENCHMARK PANEL -->
-  <div id="panel-benchmark" class="panel">
-    <div class="benchmark-notice">
-      <strong>Benchmark results are not yet available.</strong><br><br>
-      A full benchmark requires a Groq API key and a labeled evaluation dataset.<br>
-      The benchmark framework is implemented in <code>lynx_benchmark.py</code>.<br><br>
-      To run the benchmark:<br>
-      <code style="display:inline-block; margin-top:8px; padding:8px 16px; background:var(--bg); border:1px solid var(--border); border-radius:4px; font-family:var(--mono); font-size:12px;">
-        python run_benchmark.py
-      </code><br><br>
-      Results will be saved to <code>benchmark_results.json</code> and displayed here automatically.
-    </div>
-
-    <div id="benchmark-results" class="hidden">
-      <!-- Populated dynamically when benchmark_results.json is available -->
-    </div>
-  </div>
-</main>
+</section>
 
 <script>
-const API = '';  // same origin
+const API = '';
+let chatHistory = []; // [{role: 'user'|'assistant', content: string}]
+let classifierMode = false;
+let isSending = false;
 
-// ── Health check ──────────────────────────────────────────────────────────────
+// ── Health check ─────────────────────────────────────────────────────────────
 async function checkHealth() {
   try {
     const r = await fetch(API + '/health');
@@ -455,7 +609,7 @@ async function checkHealth() {
     const lbl = document.getElementById('status-label');
     if (d.status === 'ok') {
       dot.className = 'status-dot ok';
-      lbl.textContent = d.provider_configured ? 'API ready' : 'API ready (no provider)';
+      lbl.textContent = d.provider_configured ? 'API ready' : 'API ready (no key)';
     } else {
       dot.className = 'status-dot err';
       lbl.textContent = 'API error';
@@ -467,102 +621,168 @@ async function checkHealth() {
 }
 checkHealth();
 
-// ── Tab switching ─────────────────────────────────────────────────────────────
+// ── Navigation & Classifier Mode ─────────────────────────────────────────────
 function switchTab(name) {
-  document.querySelectorAll('.tab').forEach((t, i) => {
-    const panels = ['chat', 'classify', 'benchmark'];
-    t.classList.toggle('active', panels[i] === name);
+  document.querySelectorAll('.tab').forEach(t => {
+    t.classList.toggle('active', t.dataset.tab === name);
   });
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
   document.getElementById('panel-' + name).classList.add('active');
   if (name === 'benchmark') loadBenchmark();
 }
 
-// ── Chat ──────────────────────────────────────────────────────────────────────
-async function submitChat() {
-  const q = document.getElementById('chat-question').value.trim();
+function toggleClassifierMode() {
+  classifierMode = !classifierMode;
+  document.body.classList.toggle('classifier-on', classifierMode);
+  document.getElementById('clf-mode-toggle').classList.toggle('on', classifierMode);
+}
+
+function newChat() {
+  chatHistory = [];
+  const thread = document.getElementById('chat-thread');
+  thread.innerHTML = '';
+  const empty = document.createElement('div');
+  empty.id = 'empty-state';
+  empty.className = 'empty-state';
+  empty.innerHTML = `
+    <h2>Ask anything in a single thread</h2>
+    <p>LYNX automatically routes simple prompts to the small model and complex prompts to the large model. Turn on <strong>Classifier Mode</strong> above to inspect routing decisions.</p>
+    <div class="prompts-grid">
+      <button class="prompt-chip" onclick="usePrompt('What is the capital of France?')">What is the capital of France?</button>
+      <button class="prompt-chip" onclick="usePrompt('Explain quantum entanglement with an analogy.')">Explain quantum entanglement with an analogy.</button>
+      <button class="prompt-chip" onclick="usePrompt('Write a Python function to merge two sorted lists.')">Write a Python function to merge two sorted lists.</button>
+      <button class="prompt-chip" onclick="usePrompt('Compare Keynesian and Austrian economics.')">Compare Keynesian and Austrian economics.</button>
+    </div>`;
+  thread.appendChild(empty);
+  document.getElementById('chat-input').focus();
+}
+
+function usePrompt(text) {
+  const input = document.getElementById('chat-input');
+  input.value = text;
+  autoResize(input);
+  sendChat();
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 180) + 'px';
+}
+
+function handleComposerKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendChat();
+  }
+}
+
+// ── Minimal safe markdown formatter ──────────────────────────────────────────
+function escapeHtml(s) {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function formatMarkdown(text) {
+  const blocks = [];
+  let safe = escapeHtml(text).replace(/```(\w*)\n([\s\S]*?)```/g, (_, lang, code) => {
+    const idx = blocks.length;
+    blocks.push(`<pre><code>${code}</code></pre>`);
+    return `@@BLOCK_${idx}@@`;
+  });
+  safe = safe.replace(/`([^`]+)`/g, '<code>$1</code>');
+  safe = safe.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  safe = safe.replace(/\n\n+/g, '</p><p>').replace(/\n/g, '<br>');
+  safe = `<p>${safe}</p>`;
+  blocks.forEach((b, i) => { safe = safe.replace(`@@BLOCK_${i}@@`, b); });
+  return safe;
+}
+
+function appendMessage(role, content, meta = null, isError = false) {
+  const empty = document.getElementById('empty-state');
+  if (empty) empty.remove();
+
+  const thread = document.getElementById('chat-thread');
+  const row = document.createElement('div');
+  row.className = `msg-row ${role}`;
+
+  const bubble = document.createElement('div');
+  bubble.className = isError ? 'error-msg' : 'msg-bubble';
+  if (role === 'user') {
+    bubble.textContent = content;
+  } else if (isError) {
+    bubble.textContent = content;
+  } else {
+    bubble.innerHTML = formatMarkdown(content);
+  }
+  row.appendChild(bubble);
+
+  if (role === 'assistant' && meta) {
+    const sPct = (meta.small_probability * 100).toFixed(1);
+    const bPct = (meta.big_probability * 100).toFixed(1);
+    const strip = document.createElement('div');
+    strip.className = 'clf-strip';
+    strip.innerHTML = `
+      <span class="model-badge ${meta.model_size}">${meta.model_size}</span>
+      <span class="clf-mono">${escapeHtml(meta.selected_model)}</span>
+      <div class="clf-bar-mini" title="SMALL ${sPct}% / BIG ${bPct}%">
+        <div class="clf-bar-small" style="width:${sPct}%"></div>
+        <div class="clf-bar-big" style="width:${bPct}%"></div>
+      </div>
+      <span class="clf-mono">S ${sPct}% · B ${bPct}%</span>
+      <span class="clf-metrics">${Math.round(meta.total_latency_ms)} ms · ${meta.total_tokens} tok</span>
+    `;
+    row.appendChild(strip);
+  }
+
+  thread.appendChild(row);
+  const scroller = document.getElementById('chat-scroll');
+  scroller.scrollTop = scroller.scrollHeight;
+}
+
+// ── Continuous multi-turn chat ───────────────────────────────────────────────
+async function sendChat() {
+  if (isSending) return;
+  const input = document.getElementById('chat-input');
+  const q = input.value.trim();
   if (!q) return;
 
-  document.getElementById('chat-btn').disabled = true;
-  document.getElementById('chat-spinner').classList.remove('hidden');
-  document.getElementById('chat-error').classList.add('hidden');
-  document.getElementById('chat-result').classList.add('hidden');
+  isSending = true;
+  input.value = '';
+  autoResize(input);
+  document.getElementById('chat-send').disabled = true;
+  document.getElementById('chat-typing').classList.remove('hidden');
+
+  const priorHistory = chatHistory.slice();
+  appendMessage('user', q);
 
   try {
     const r = await fetch(API + '/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question: q }),
+      body: JSON.stringify({ question: q, history: priorHistory }),
     });
     const d = await r.json();
-
     if (!r.ok) {
-      showChatError(d.detail || 'Request failed');
+      appendMessage('assistant', d.detail || 'Request failed', null, true);
       return;
     }
-
-    renderChatResult(q, d);
+    chatHistory.push({ role: 'user', content: q });
+    chatHistory.push({ role: 'assistant', content: d.answer });
+    appendMessage('assistant', d.answer, d, false);
   } catch (e) {
-    showChatError('Network error: ' + e.message);
+    appendMessage('assistant', 'Network error: ' + e.message, null, true);
   } finally {
-    document.getElementById('chat-btn').disabled = false;
-    document.getElementById('chat-spinner').classList.add('hidden');
+    isSending = false;
+    document.getElementById('chat-send').disabled = false;
+    document.getElementById('chat-typing').classList.add('hidden');
+    input.focus();
   }
 }
 
-function showChatError(msg) {
-  const el = document.getElementById('chat-error');
-  el.textContent = msg;
-  el.classList.remove('hidden');
-}
-
-function renderChatResult(q, d) {
-  // Routing viz
-  document.getElementById('viz-question').textContent = q.length > 40 ? q.slice(0, 40) + '…' : q;
-  const sp = (d.small_probability * 100).toFixed(1);
-  const bp = (d.big_probability * 100).toFixed(1);
-  document.getElementById('viz-small-pct').textContent = sp + '%';
-  document.getElementById('viz-big-pct').textContent = bp + '%';
-  document.getElementById('viz-small-bar').style.width = sp + '%';
-  document.getElementById('viz-big-bar').style.width = bp + '%';
-  document.getElementById('viz-threshold').textContent = d.threshold;
-
-  const badge = document.getElementById('viz-model-badge');
-  badge.textContent = d.model_size;
-  badge.className = 'model-badge ' + d.model_size.toLowerCase();
-  document.getElementById('viz-reason').textContent = d.routing_reason;
-
-  const fb = document.getElementById('viz-fallback');
-  if (d.fallback_used) {
-    fb.classList.remove('hidden');
-    document.getElementById('viz-fallback-reason').textContent = d.fallback_reason || '';
-  } else {
-    fb.classList.add('hidden');
-  }
-
-  // Answer
-  document.getElementById('chat-answer').textContent = d.answer;
-
-  // Metadata
-  document.getElementById('meta-model').textContent = d.selected_model;
-  document.getElementById('meta-input-tokens').textContent = d.input_tokens;
-  document.getElementById('meta-output-tokens').textContent = d.output_tokens;
-  document.getElementById('meta-total-tokens').textContent = d.total_tokens;
-  document.getElementById('meta-cost').textContent =
-    d.cost_status === 'unavailable' ? 'unavailable' :
-    d.estimated_cost != null ? '$' + d.estimated_cost.toFixed(6) + ' (' + d.cost_status + ')' : '—';
-  document.getElementById('meta-clf-lat').textContent = d.classifier_latency_ms.toFixed(0) + ' ms';
-  document.getElementById('meta-prov-lat').textContent = d.provider_latency_ms.toFixed(0) + ' ms';
-  document.getElementById('meta-total-lat').textContent = d.total_latency_ms.toFixed(0) + ' ms';
-
-  document.getElementById('chat-result').classList.remove('hidden');
-}
-
-// ── Classify ──────────────────────────────────────────────────────────────────
+// ── Standalone Classify ──────────────────────────────────────────────────────
 async function submitClassify() {
   const q = document.getElementById('clf-question').value.trim();
   if (!q) return;
-
+  document.getElementById('clf-btn').disabled = true;
   document.getElementById('clf-spinner').classList.remove('hidden');
   document.getElementById('clf-error').classList.add('hidden');
   document.getElementById('clf-result').classList.add('hidden');
@@ -574,86 +794,46 @@ async function submitClassify() {
       body: JSON.stringify({ question: q }),
     });
     const d = await r.json();
-
     if (!r.ok) {
-      const el = document.getElementById('clf-error');
-      el.textContent = d.detail || 'Request failed';
-      el.classList.remove('hidden');
+      const err = document.getElementById('clf-error');
+      err.textContent = d.detail || 'Classification failed';
+      err.classList.remove('hidden');
       return;
     }
-
-    const sp = (d.small_probability * 100).toFixed(1);
-    const bp = (d.big_probability * 100).toFixed(1);
-    document.getElementById('clf-small-pct').textContent = sp + '%';
-    document.getElementById('clf-big-pct').textContent = bp + '%';
-    document.getElementById('clf-small-bar').style.width = sp + '%';
-    document.getElementById('clf-big-bar').style.width = bp + '%';
-
     const badge = document.getElementById('clf-badge');
     badge.textContent = d.model_size;
-    badge.className = 'model-badge ' + d.model_size.toLowerCase();
-    document.getElementById('clf-model').textContent = '→ ' + d.selected_model;
+    badge.className = 'model-badge ' + d.model_size;
+    document.getElementById('clf-model').textContent = d.selected_model;
+    const sPct = (d.small_probability * 100).toFixed(1);
+    const bPct = (d.big_probability * 100).toFixed(1);
+    document.getElementById('clf-small-pct').textContent = sPct + '%';
+    document.getElementById('clf-big-pct').textContent = bPct + '%';
+    document.getElementById('clf-small-bar').style.width = sPct + '%';
+    document.getElementById('clf-big-bar').style.width = bPct + '%';
     document.getElementById('clf-threshold').textContent = d.threshold;
     document.getElementById('clf-reason').textContent = d.routing_reason;
-
     document.getElementById('clf-result').classList.remove('hidden');
   } catch (e) {
-    const el = document.getElementById('clf-error');
-    el.textContent = 'Network error: ' + e.message;
-    el.classList.remove('hidden');
+    const err = document.getElementById('clf-error');
+    err.textContent = 'Network error: ' + e.message;
+    err.classList.remove('hidden');
   } finally {
+    document.getElementById('clf-btn').disabled = false;
     document.getElementById('clf-spinner').classList.add('hidden');
   }
 }
 
-// ── Benchmark ─────────────────────────────────────────────────────────────────
 async function loadBenchmark() {
   try {
     const r = await fetch(API + '/benchmark/results');
     if (!r.ok) return;
     const d = await r.json();
-    renderBenchmark(d);
-  } catch {
-    // No results available — notice already shown
-  }
+    document.getElementById('benchmark-notice').classList.add('hidden');
+    const el = document.getElementById('benchmark-results');
+    el.classList.remove('hidden');
+    el.innerHTML = `<div class="card"><pre style="font-family:var(--mono);font-size:12px;overflow:auto;">${escapeHtml(JSON.stringify(d, null, 2))}</pre></div>`;
+  } catch {}
 }
-
-function renderBenchmark(data) {
-  const container = document.getElementById('benchmark-results');
-  if (!data || !data.strategies) return;
-  document.querySelector('.benchmark-notice').classList.add('hidden');
-  container.classList.remove('hidden');
-  // Minimal table rendering
-  let html = '<div class="card"><div class="section-title">Routing Strategy Comparison</div>';
-  html += '<table style="width:100%;border-collapse:collapse;font-size:13px;">';
-  html += '<tr style="color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:0.05em;">';
-  html += '<th style="text-align:left;padding:8px 0;">Strategy</th>';
-  html += '<th style="text-align:right;padding:8px;">Routing Acc.</th>';
-  html += '<th style="text-align:right;padding:8px;">SMALL %</th>';
-  html += '<th style="text-align:right;padding:8px;">BIG %</th>';
-  html += '<th style="text-align:right;padding:8px;">Avg Latency</th>';
-  html += '</tr>';
-  for (const s of data.strategies) {
-    const m = s.metrics;
-    html += `<tr style="border-top:1px solid var(--border);">`;
-    html += `<td style="padding:10px 0;font-weight:600;">${s.strategy}</td>`;
-    html += `<td style="text-align:right;padding:10px 8px;font-family:var(--mono);">${(m.routing_accuracy*100).toFixed(1)}%</td>`;
-    html += `<td style="text-align:right;padding:10px 8px;font-family:var(--mono);color:var(--small-color);">${(m.small_selection_rate*100).toFixed(1)}%</td>`;
-    html += `<td style="text-align:right;padding:10px 8px;font-family:var(--mono);color:var(--big-color);">${(m.big_escalation_rate*100).toFixed(1)}%</td>`;
-    html += `<td style="text-align:right;padding:10px 8px;font-family:var(--mono);">${m.avg_latency_seconds ? (m.avg_latency_seconds*1000).toFixed(0)+'ms' : '—'}</td>`;
-    html += '</tr>';
-  }
-  html += '</table></div>';
-  container.innerHTML = html;
-}
-
-// Enter key submits
-document.getElementById('chat-question').addEventListener('keydown', e => {
-  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) submitChat();
-});
-document.getElementById('clf-question').addEventListener('keydown', e => {
-  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) submitClassify();
-});
 </script>
 </body>
 </html>

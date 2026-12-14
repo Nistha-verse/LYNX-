@@ -41,7 +41,7 @@ from pathlib import Path
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
 
-_BASE = Path(__file__).resolve().parent
+_BASE = Path(__file__).resolve().parent.parent
 
 # ---------------------------------------------------------------------------
 # Evaluation dataset
@@ -133,7 +133,7 @@ def main():
 
     logger.info("Starting LYNX benchmark — %d questions", len(QUESTIONS_TEXT))
 
-    from lynx_benchmark import run_benchmark, BenchmarkResult
+    from lynx.benchmark import run_benchmark, BenchmarkResult
 
     results: list[BenchmarkResult] = run_benchmark(
         questions=QUESTIONS_TEXT,

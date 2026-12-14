@@ -1,6 +1,6 @@
 
 import torch
-from lynx_model import LYNX
+from lynx.model import LYNX
 
 print("========== LYNX MODEL LOADING TEST ==========")
 
