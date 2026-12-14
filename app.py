@@ -150,7 +150,7 @@ def toggle_classifier(enabled: bool):
 
 
 def clear_thread():
-    return [], [], {}
+    return [], {}
 
 
 _CSS = """
@@ -193,8 +193,6 @@ with gr.Blocks(title="LYNX — Intelligent LLM Router") as demo:
     )
 
     with gr.Tab("Chat"):
-        saved_history = gr.BrowserState([], storage_key="lynx_hf_chat_history")
-
         with gr.Row():
             clf_toggle = gr.Checkbox(label="Classifier Mode", value=False)
             new_chat_btn = gr.Button("New Chat", size="sm")
@@ -228,28 +226,18 @@ with gr.Blocks(title="LYNX — Intelligent LLM Router") as demo:
             fn=toggle_classifier, inputs=clf_toggle, outputs=meta_box
         )
         new_chat_btn.click(
-            fn=clear_thread, inputs=None, outputs=[chatbot, saved_history, meta_box]
+            fn=clear_thread, inputs=None, outputs=[chatbot, meta_box]
         )
-
-        def _chat_and_save(
-            message, history, clf_mode, sys_prompt, max_tok, temp
-        ):
-            cleared, new_hist, meta_upd = chat_turn(
-                message, history, clf_mode, sys_prompt, max_tok, temp
-            )
-            return cleared, new_hist, new_hist, meta_upd
-
         send_btn.click(
-            fn=_chat_and_save,
+            fn=chat_turn,
             inputs=[msg_box, chatbot, clf_toggle, sys_in, max_tok_in, temp_in],
-            outputs=[msg_box, chatbot, saved_history, meta_box],
+            outputs=[msg_box, chatbot, meta_box],
         )
         msg_box.submit(
-            fn=_chat_and_save,
+            fn=chat_turn,
             inputs=[msg_box, chatbot, clf_toggle, sys_in, max_tok_in, temp_in],
-            outputs=[msg_box, chatbot, saved_history, meta_box],
+            outputs=[msg_box, chatbot, meta_box],
         )
-        demo.load(fn=lambda h: h or [], inputs=saved_history, outputs=chatbot)
 
     with gr.Tab("Classify"):
         cls_in = gr.Textbox(
