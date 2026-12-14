@@ -6,6 +6,16 @@ import json
 import os
 from pathlib import Path
 
+try:
+    import spaces
+
+    _gpu_decorator = spaces.GPU
+except Exception:
+
+    def _gpu_decorator(fn):
+        return fn
+
+
 import gradio as gr
 
 from lynx.model import LYNX
@@ -19,6 +29,11 @@ with open(_BASE / "config.json", encoding="utf-8") as fh:
 
 _LYNX = LYNX()
 _ROUTER = LYNXRouter(config=_CONFIG)
+
+
+@_gpu_decorator
+def _predict_complexity(question: str) -> dict:
+    return _LYNX.predict(question)
 
 
 def _get_pipeline() -> LYNXPipeline | None:
@@ -40,7 +55,7 @@ def classify_question(question: str) -> dict:
     q = (question or "").strip()
     if not q:
         return {"error": "Please enter a non-empty question."}
-    pred = _LYNX.predict(q)
+    pred = _predict_complexity(q)
     decision = _ROUTER.route(
         small_probability=pred["small_probability"],
         big_probability=pred["big_probability"],
