@@ -13,5 +13,5 @@ __pycache__
 *.env
 assets
 *.log
-benchmark_results.json
+python scripts/run_benchmark.pyk_results.json
 
